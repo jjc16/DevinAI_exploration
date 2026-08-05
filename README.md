@@ -54,6 +54,15 @@ To run the server directly with uvicorn instead:
 uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
+## TypeScript hello world
+
+`hello_world.ts` prints `hello world blueberry`. Compile and run it with Node 18+:
+
+```bash
+npx -y -p typescript tsc --strict --outDir dist hello_world.ts
+node dist/hello_world.js
+```
+
 ## Test it
 
 Quick check with `curl` while the server is running:
