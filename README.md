@@ -63,6 +63,17 @@ npx -y -p typescript tsc --strict --outDir dist hello_world.ts
 node dist/hello_world.js
 ```
 
+## Temperature converter
+
+`temperature_converter.py` converts between Celsius and Fahrenheit:
+
+```bash
+python temperature_converter.py 100 c
+# 100°C = 212°F
+python temperature_converter.py 98.6 f
+# 98.6°F = 37°C
+```
+
 ## Test it
 
 Quick check with `curl` while the server is running:
