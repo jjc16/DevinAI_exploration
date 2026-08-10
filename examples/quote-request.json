@@ -1,0 +1,31 @@
+{
+  "product": "auto",
+  "effective_date": "2026-09-01",
+  "garaging_state": "TX",
+  "garaging_postal_code": "78701",
+  "vehicles": [
+    {
+      "vin": "1HGCM82633A004352",
+      "year": 2019,
+      "make": "Honda",
+      "model": "Accord",
+      "annual_mileage": 14000,
+      "use_type": "commute"
+    }
+  ],
+  "drivers": [
+    {
+      "driver_reference": "drv-001",
+      "birth_date": "1990-04-12",
+      "licence_state": "TX",
+      "licence_years": 12,
+      "at_fault_accidents_5y": 0,
+      "violations_5y": 1
+    }
+  ],
+  "coverage": {
+    "level": "standard",
+    "deductible": 1000,
+    "liability_limit": 100000
+  }
+}
