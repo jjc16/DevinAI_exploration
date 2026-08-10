@@ -63,6 +63,19 @@ npx -y -p typescript tsc --strict --outDir dist hello_world.ts
 node dist/hello_world.js
 ```
 
+## Temperature converter
+
+`temperature_converter.py` converts between Celsius, Fahrenheit, and Kelvin:
+
+```bash
+python temperature_converter.py 98.6 f c    # 98.60 Fahrenheit = 37.00 Celsius
+python temperature_converter.py 100 c       # converts to all other units
+python temperature_converter.py 0 c k -p 3  # control decimal places
+```
+
+Units accept `c`/`celsius`, `f`/`fahrenheit`, `k`/`kelvin` (case-insensitive).
+Values below absolute zero are rejected.
+
 ## Test it
 
 Quick check with `curl` while the server is running:
