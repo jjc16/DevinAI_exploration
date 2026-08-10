@@ -63,6 +63,19 @@ npx -y -p typescript tsc --strict --outDir dist hello_world.ts
 node dist/hello_world.js
 ```
 
+## Temperature converter
+
+`temperature_converter.py` converts between Celsius, Fahrenheit, and Kelvin:
+
+```bash
+python temperature_converter.py 100 c f      # 100.00°C = 212.00°F
+python temperature_converter.py 0 kelvin f --precision 1
+```
+
+Units accept full names (`celsius`, `fahrenheit`, `kelvin`) or the shorthands
+`c`, `f`, `k`. The conversion functions can also be imported directly, e.g.
+`from temperature_converter import convert, celsius_to_kelvin`.
+
 ## Test it
 
 Quick check with `curl` while the server is running:
