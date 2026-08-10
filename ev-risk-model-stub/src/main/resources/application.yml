@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: ev-risk-model-stub
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      # Unknown fields are a rejected request, not a silently ignored one.
+      fail-on-unknown-properties: true
+  mvc:
+    problemdetails:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${OAUTH_JWKS_URI:https://idp.internal.example-insurance.com/.well-known/jwks.json}
+          audiences: ${OAUTH_AUDIENCE:ev-risk-api}
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never
+  max-http-request-header-size: 16KB
+  tomcat:
+    max-swallow-size: 1MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+ev-risk:
+  api:
+    # Disable in production per API hardening policy.
+    docs-enabled: true
+  rate-limit:
+    enabled: true
+    requests-per-minute: 120
+    burst-capacity: 20
+  aggregation:
+    default-strategy-id: carrier.ev.default
+    minimum-model-count: 2
+  retention:
+    raw-submission-days: 1095
+
+logging:
+  level:
+    root: INFO
+    com.example.insurance.evrisk: INFO
