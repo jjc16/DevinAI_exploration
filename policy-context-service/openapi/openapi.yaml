@@ -1,0 +1,264 @@
+openapi: 3.0.3
+info:
+  title: Policy Context Service
+  version: 1.0.0
+  description: |
+    Preloads active auto policy context for the mobile add-vehicle flow.
+
+    All policy data is retrieved from the Auto Policy Service through the API
+    Gateway. This service performs no direct database access and stores no
+    policy data. JWT verification is enforced upstream by the API Gateway; this
+    service only requires a well-formed `Authorization: Bearer <JWT>` header and
+    forwards it verbatim, along with `X-Correlation-Id`.
+servers:
+  - url: http://localhost:3000
+    description: Local development
+tags:
+  - name: policy-context
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe
+      security: []
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /api/policy-context/active:
+    get:
+      tags: [policy-context]
+      summary: Retrieve the authenticated principal's active auto policies
+      description: |
+        Calls `GET {API_GATEWAY_BASE_URL}{AUTO_POLICY_SERVICE_BASE_PATH}/policies?status=active`.
+        Only policies authorized for the bearer token are returned, as determined upstream.
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Active policy summaries
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivePolicyContext'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '502': { $ref: '#/components/responses/BadUpstreamResponse' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '504': { $ref: '#/components/responses/GatewayTimeout' }
+  /api/policy-context/{policyId}:
+    get:
+      tags: [policy-context]
+      summary: Retrieve full policy details to preload the add-vehicle flow
+      description: |
+        Calls `GET {API_GATEWAY_BASE_URL}{AUTO_POLICY_SERVICE_BASE_PATH}/policies/{policyId}`.
+      parameters:
+        - name: policyId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9-]{1,64}$'
+          example: AUTO-1001
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Policy details
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PolicyDetailsContext'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '502': { $ref: '#/components/responses/BadUpstreamResponse' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+        '504': { $ref: '#/components/responses/GatewayTimeout' }
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT issued by the enterprise IdP and verified by the API Gateway.
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Propagated to upstream services; generated as a UUID v4 when absent.
+      schema:
+        type: string
+  headers:
+    CorrelationId:
+      description: Correlation id used for this request.
+      schema:
+        type: string
+  schemas:
+    PolicySummary:
+      type: object
+      additionalProperties: true
+      required: [policyId]
+      properties:
+        policyId:
+          type: string
+          example: AUTO-1001
+        status:
+          type: string
+          example: active
+    PolicyDetails:
+      type: object
+      additionalProperties: true
+      required: [policyId]
+      properties:
+        policyId:
+          type: string
+          example: AUTO-1001
+        status:
+          type: string
+          example: active
+        vehicles:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        drivers:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    ActivePolicyContext:
+      type: object
+      required: [correlationId, policies]
+      properties:
+        correlationId:
+          type: string
+        policies:
+          type: array
+          items:
+            $ref: '#/components/schemas/PolicySummary'
+    PolicyDetailsContext:
+      type: object
+      required: [correlationId, policy]
+      properties:
+        correlationId:
+          type: string
+        policy:
+          $ref: '#/components/schemas/PolicyDetails'
+    Error:
+      type: object
+      required: [type, code, message, correlationId]
+      properties:
+        type:
+          type: string
+          description: Stable URI identifying the error class.
+          example: https://errors.usaa.com/policy-context/policy-not-found
+        code:
+          type: string
+          enum:
+            - BAD_REQUEST
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - POLICY_NOT_FOUND
+            - RESOURCE_NOT_FOUND
+            - BAD_UPSTREAM_RESPONSE
+            - SERVICE_UNAVAILABLE
+            - GATEWAY_TIMEOUT
+            - INTERNAL_ERROR
+        message:
+          type: string
+          description: User-presentable message; never contains upstream or PII detail.
+        correlationId:
+          type: string
+        retryable:
+          type: boolean
+          description: Present and true when the client may safely retry.
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://errors.usaa.com/policy-context/bad-request
+            code: BAD_REQUEST
+            message: A valid policyId is required.
+            correlationId: 8f14e45f-ceea-467a-9a3e-1b0a2d1c5b77
+    Unauthorized:
+      description: Missing or malformed bearer token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://errors.usaa.com/policy-context/unauthorized
+            code: UNAUTHORIZED
+            message: Authentication required
+            correlationId: 8f14e45f-ceea-467a-9a3e-1b0a2d1c5b77
+    Forbidden:
+      description: Principal is not entitled to the requested policy
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://errors.usaa.com/policy-context/forbidden
+            code: FORBIDDEN
+            message: You are not authorized to access this policy.
+            correlationId: 8f14e45f-ceea-467a-9a3e-1b0a2d1c5b77
+    NotFound:
+      description: Policy not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://errors.usaa.com/policy-context/policy-not-found
+            code: POLICY_NOT_FOUND
+            message: The requested policy could not be found.
+            correlationId: 8f14e45f-ceea-467a-9a3e-1b0a2d1c5b77
+    BadUpstreamResponse:
+      description: Upstream returned a non-conforming response
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://errors.usaa.com/policy-context/bad-upstream-response
+            code: BAD_UPSTREAM_RESPONSE
+            message: The policy service returned an unexpected response.
+            correlationId: 8f14e45f-ceea-467a-9a3e-1b0a2d1c5b77
+    ServiceUnavailable:
+      description: Auto Policy Service unavailable
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://errors.usaa.com/policy-context/service-unavailable
+            code: SERVICE_UNAVAILABLE
+            message: The policy service is temporarily unavailable. Please try again.
+            correlationId: 8f14e45f-ceea-467a-9a3e-1b0a2d1c5b77
+            retryable: true
+    GatewayTimeout:
+      description: Auto Policy Service timed out
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            type: https://errors.usaa.com/policy-context/gateway-timeout
+            code: GATEWAY_TIMEOUT
+            message: The policy service did not respond in time. Please try again.
+            correlationId: 8f14e45f-ceea-467a-9a3e-1b0a2d1c5b77
+            retryable: true
