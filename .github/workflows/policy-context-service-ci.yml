@@ -1,0 +1,26 @@
+name: policy-context-service CI
+
+on:
+  push:
+    paths:
+      - 'policy-context-service/**'
+      - '.github/workflows/policy-context-service-ci.yml'
+  pull_request:
+    paths:
+      - 'policy-context-service/**'
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: policy-context-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
